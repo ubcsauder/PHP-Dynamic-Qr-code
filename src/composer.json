@@ -1,0 +1,15 @@
+{
+    "name": "ubcsauder/php-dynamic-qr-code",
+    "description": "Web application for managing static and dynamic QR codes.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "chillerlan/php-qrcode": "~6.0.1"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        }
+    }
+}

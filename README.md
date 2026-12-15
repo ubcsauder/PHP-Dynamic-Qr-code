@@ -89,6 +89,10 @@ docker compose up -d --build
 
 Run the security regression checks with `php tests/security.php`.
 
+Docker installs the exact PHP 8.3-compatible QR dependency recorded in
+`src/composer.lock`. For a local installation using the internal generator,
+run `composer install --working-dir=src`.
+
 ### Docker release tags
 
 Use an annotated Git tag in `vMAJOR.MINOR.PATCH` format on the reviewed commit

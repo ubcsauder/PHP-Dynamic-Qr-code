@@ -84,17 +84,9 @@ RUN docker-php-ext-install mysqli && docker-php-ext-enable mysqli
 RUN docker-php-ext-install gettext && docker-php-ext-enable gettext
 RUN docker-php-ext-install sockets && docker-php-ext-enable sockets
 
-RUN mkdir -p /opt && chmod 777 /opt
-WORKDIR /opt
-RUN git clone https://github.com/chillerlan/php-qrcode.git \
-        && chmod -R 777 ./php-qrcode
-RUN cp ./php-qrcode/composer.json /var/www/html/composer.json
-RUN mkdir -p /var/www/html/test && chmod 777 /var/www/html/test
-RUN cp ./php-qrcode/examples/image.php /var/www/html/test/image.php
-RUN cp -R ./php-qrcode/src /var/www/html/
-
 WORKDIR /var/www/html
-RUN composer update
+COPY ./src/composer.json ./src/composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-plugins --no-scripts
 COPY ./src ./
 RUN mv /var/www/html/saved_qrcode /var/www/saved_qrcode
 RUN chmod 755 *;

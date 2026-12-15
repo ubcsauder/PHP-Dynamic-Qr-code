@@ -113,7 +113,7 @@
 
                         foreach ($users as $user) {
                         ?>
-                        <option value="<?php echo $user["id"];?>"><?php echo $user["username"];?></option>
+                    <option value="<?php echo $user["id"];?>"><?= htmlspecialchars($user['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                         <?php } ?>
                     </select>
                 </div>

@@ -1,3 +1,4 @@
+<?= csrfField() ?>
 <div class="col-sm-12 mb-2">
         <div class="row">
             <div class="col-6 col-md-3">
@@ -107,7 +108,7 @@ if (QRCODE_GENERATOR === "internal-chillerlan.qrcode") {
 
                         foreach ($users as $user) {
                             ?>
-                            <option value="<?php echo $user["id"];?>"><?php echo $user["username"];?></option>
+                            <option value="<?php echo $user["id"];?>"><?= htmlspecialchars($user['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                         <?php } ?>
                     </select>
                 </div>

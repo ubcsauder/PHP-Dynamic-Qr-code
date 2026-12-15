@@ -12,6 +12,7 @@ if ($_SESSION['type'] !== 'super')
 
 $select = array('id', 'username', 'type');
 $search_fields = array('username');
+$options = $users->setOrderingValues();
 require_once BASE_PATH . '/includes/search_order.php';
 $page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? 1;
 $db->pageLimit = 15;
@@ -62,8 +63,7 @@ $total_pages = $db->totalPages;
     <!-- /.Flash message-->
     
     <!-- Filters -->
-    <?php   $options = $users->setOrderingValues();
-            include BASE_PATH . '/forms/filters.php'; ?>
+    <?php include BASE_PATH . '/forms/filters.php'; ?>
     <!-- /.Filters -->
 
     <!-- Main content -->

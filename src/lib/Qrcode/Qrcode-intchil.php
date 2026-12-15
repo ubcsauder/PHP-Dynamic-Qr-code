@@ -15,8 +15,10 @@ use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\Settings\SettingsContainerInterface;
 
 require_once __DIR__.'/../../vendor/autoload.php';
+require_once __DIR__ . '/QrcodeStorage.php';
 
 class Qrcode {
+    use QrcodeStorage;
     private string $table;
     private string $redirect_url;
 
@@ -43,18 +45,6 @@ class Qrcode {
     {
     }
 
-    public function getQrcode($id) {
-        $db = getDbInstance();
-
-        $db->where('id', $id);
-        $result = $db->getOne($this->table);
-
-        if($result !== NULL)
-            return $result;
-        else
-            $this->failure("Qrcode not found");
-    }
-    
     /**
      * Set option for qr code like:
      * Error Correction Level, size (default = 100), foreground, background
@@ -92,11 +82,11 @@ class Qrcode {
      * We save into db the url of qrcode image
      */
     public function addQrcode($input_data, $data_to_db, $data_to_qrcode) {
+        $this->validateCreation($input_data, $data_to_db, true);
         $options = $this->setOptions($input_data);
 
         $outputInterface = QRGdImagePNG::class;
         $imageFormat = strtolower($data_to_db['format']);
-        $fileExt = $imageFormat;
         $forceBlackWhite = false;
 
 
@@ -126,10 +116,8 @@ class Qrcode {
              case 'svgbw':
                  $outputInterface = QRMarkupSVG::class;
                  $imageFormat = 'svg';
-                 $fileExt = 'svg';
                  $forceBlackWhite = true;
-                 $data_to_db['format'] = $fileExt;
-                 $data_to_db['qrcode'] = str_replace('.svgbw', '.svg', $data_to_db['qrcode']);
+                 $data_to_db['format'] = 'svg';
                  break;
              case 'eps':
                  $outputInterface = QREps::class;
@@ -138,7 +126,7 @@ class Qrcode {
          }
 
 
-        if(!file_exists(SAVED_QRCODE_DIRECTORY.$data_to_db['filename'].'.' . $fileExt)){
+        try {
             $eccLevel = constant(EccLevel::class.'::'.strtoupper($options['errorCorrectionLevel']));
 
             $qroptions                       = new QROptions;
@@ -276,102 +264,17 @@ class Qrcode {
                 $content = (new QRCodeEx($qroptions))->render(urldecode($data_to_qrcode));
             }
 
-            $filename = SAVED_QRCODE_DIRECTORY.$data_to_db['filename'].'.' . $fileExt;
-
-            try
-            {
-                file_put_contents($filename, $content);
-                if ($outputInterface !== QRImagick::class &&
-                    $outputInterface !== QRMarkupSVG::class)
-                {
-                    $imagick = new \Imagick(realpath($filename));
-                    $imagick->resizeImage($options['size'], $options['size'], imagick::FILTER_LANCZOS, 1, false);
-                    $imagick->writeImage($filename);
-                    $imagick->destroy();
-                }
+            if ($outputInterface !== QRImagick::class && $outputInterface !== QRMarkupSVG::class) {
+                $imagick = new \Imagick();
+                $imagick->readImageBlob($content);
+                $imagick->resizeImage($options['size'], $options['size'], imagick::FILTER_LANCZOS, 1, false);
+                $content = $imagick->getImageBlob();
+                $imagick->destroy();
             }
-            catch(Exception $e)
-            {
-                $this->failure($e->getMessage());
-            }
-
-            // If you want you can customi<e qr code with logo
-            //$this->addLogo($data_to_db['qrcode'], $options['optionlogo']);
-              
-            $db = getDbInstance();
-            $last_id = $db->insert($this->table, $data_to_db);
+        } catch (QRCodeOutputException | \ImagickException $e) {
+            $this->failure('Unable to render the QR image.');
         }
-        else
-            $this->failure('You cannot create a new qr code with an existing name on the server!');
-        
-        if ($last_id){
-            $this->success('Qr code added successfully!');
-        }
-        else {
-            $this->failure('Insert failed: ' . $db->getLastError());
-        }
-    }
-    
-    /**
-     * Edit qr code
-     * 
-     */
-    public function editQrcode($input_data, $data_to_db) {
-        $db = getDbInstance();
-        $old_qrcode = $this->getQrcode($input_data["id"]);
-
-        $data_to_db['qrcode'] = $data_to_db['filename'].'.'.$old_qrcode["format"];
-
-        if(!file_exists(SAVED_QRCODE_DIRECTORY.$data_to_db['filename'].'.'.$old_qrcode["format"]) || $data_to_db['filename'] == $input_data["old_filename"]){
-            $db->where('id', $input_data["id"]);
-            $stat = $db->update($this->table, $data_to_db);
-            
-            try{
-                rename(SAVED_QRCODE_DIRECTORY.$old_qrcode["qrcode"], SAVED_QRCODE_DIRECTORY.$data_to_db['filename'].'.'.$old_qrcode["format"]);
-            }
-            catch(Exception $e){
-                $this->failure($e->getMessage());
-            }
-        }
-        else
-            $this->failure('You cannot edit a qr code with an existing name on the server!');
-        
-        if ($stat){
-            $this->success('Qr code updated successfully!');
-        }
-        else {
-            $this->failure('Insert failed: ' . $db->getLastError());
-        }
-    }
-
-    
-    /**
-     * Delete qr code
-     * 
-     */
-    public function deleteQrcode($id, $async = false) {
-        $db = getDbInstance();
-
-        $qrcode = $this->getQrcode($id);
-
-        $db->where('id', $id);
-        $status = $db->delete($this->table);
-        
-        try{
-            unlink(SAVED_QRCODE_DIRECTORY.$qrcode["filename"].'.'.$qrcode["format"]);
-        }
-        catch(Exception $e){
-            $this->failure($e->getMessage());
-        }
-
-        if ($status)
-            if (!$async) {
-                $this->info('Qr code deleted successfully!');
-            }
-        else
-            if (!$async) {
-                $this->failure('Unable to delete qr code');
-            }
+        $this->saveImage($data_to_db, $content);
     }
     
     /**

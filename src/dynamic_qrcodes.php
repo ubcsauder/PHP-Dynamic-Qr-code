@@ -9,14 +9,12 @@ $dynamic_qrcode = new DynamicQrcode();
 
 $select = array('id', 'id_owner', 'filename', 'identifier', 'link', 'qrcode', 'scan', 'state', 'created_at', 'updated_at');
 $search_fields = array('filename', 'identifier', 'link');
+$options = $dynamic_qrcode->setOrderingValues();
 require_once BASE_PATH . '/includes/search_order.php';
 $page = filter_input(INPUT_GET, 'page', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? 1;
 $db->pageLimit = 15;
 
-if($_SESSION['type'] !==  'super') {
-    $db->where("id_owner", $_SESSION['user_id']);
-    $db->orWhere ("id_owner", NULL, 'IS');
-}
+scopeQrQuery($db, false);
 
 $rows = $db->arraybuilder()->paginate('dynamic_qrcodes', $page, $select);
 $total_pages = $db->totalPages;
@@ -66,8 +64,7 @@ $total_pages = $db->totalPages;
     <!-- /.Flash message-->
             
     <!-- Filters -->
-    <?php $options = $dynamic_qrcode->setOrderingValues();
-          include BASE_PATH . '/forms/filters.php'; ?>  
+    <?php include BASE_PATH . '/forms/filters.php'; ?>
     <!-- /.Filters-->
     
     <!-- Main content -->

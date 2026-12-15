@@ -57,9 +57,47 @@ password: admin
 - Docker compose file
 
 ## Setup with docker compose
-1. download docker-compose.yml file
-2. Start docker stack
+1. Clone the repository. Set `QRCODE_DB_PASSWORD` and `QRCODE_DB_ROOT_PASSWORD`
+   to different, strong values in your environment or a local `.env` file.
+   The database is reachable by the app on the Compose network, not on a host port.
+   Set `BASE_URL` to the URL that QR scanners will use.
+2. Build and start the stack:
 ```bash
-docker compose build --no-cache && docker compose up -d
+docker compose up -d --build
 ```
-3. Open your browser at http://localhost:80 and login with (username: superadmin, password: superadmin)
+3. Open http://localhost. If the database was initialized with the sample
+   `superadmin` account, change its default password before exposing the app.
+
+### Upgrading an existing deployment
+
+- Run the legacy schema upgrade, if needed, from the command line with
+  `php src/upgrade/upgrade.php`. It is no longer available over HTTP.
+- Back up the database and QR images. On an existing Compose database volume,
+  changing the environment variables does **not** change existing MySQL
+  passwords. Rotate the application and root credentials in MySQL and update
+  the environment to match before restarting.
+- Compose remounts the existing QR volume outside the web root. For non-Compose
+  installations, move existing QR images out of `src/saved_qrcode` to the
+  sibling `saved_qrcode` directory, or set `SAVED_QRCODE_DIRECTORY` to an
+  existing absolute directory outside the web root. Give PHP read and write
+  access. Do not copy the old `zip` directory; remove old public archives and
+  any web-server aliases to the previous storage. Existing printed dynamic QR
+  codes still use their original public scan URLs.
+- Wi-Fi and 2FA QR codes now require `QRCODE_GENERATOR=internal-chillerlan.qrcode`.
+  The external generator still sends other QR payloads to its provider.
+  Rotate any Wi-Fi passwords or 2FA seeds previously submitted to it.
+
+Run the security regression checks with `php tests/security.php`.
+
+### Docker release tags
+
+Use an annotated Git tag in `vMAJOR.MINOR.PATCH` format on the reviewed commit
+after it reaches `master`. Use a major version bump for deployments that
+require incompatible configuration or storage changes. Do not tag the review
+branch.
+
+Use the same version **without** the `v` for the Docker image tag. For example,
+Git tag `v2.0.0` corresponds to `ghcr.io/ubcsauder/php-dynamic-qr-code:2.0.0`
+if publishing to GitHub Container Registry. Build the image from the tagged
+commit, and deploy using the explicit version tag or image digest, not
+`latest`. Pushing a Git tag does not publish an image in this repository.

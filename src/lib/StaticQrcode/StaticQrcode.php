@@ -389,18 +389,12 @@ class StaticQrcode {
      * We save into db the url of qrcode image
      */
     private function addQrcode($type) {
-        if($_POST['id_owner'] != "")
-            $data_to_db['id_owner'] = $_POST['id_owner'];
-        else
-            $data_to_db['id_owner'] = NULL;
+        $data_to_db = $this->editableFields($_POST);
         $data_to_db['created_at'] = date('Y-m-d H:i:s');
         $data_to_db['created_by'] = $_SESSION['user_id'];
-        $data_to_db['filename'] = htmlspecialchars($_POST['filename'], ENT_QUOTES, 'UTF-8');
-        $data_to_db['created_at'] = date('Y-m-d H:i:s');
         $data_to_db['type'] = $type;
         $data_to_db['format'] = $_POST['format'];
-        $data_to_db['qrcode'] = $data_to_db['filename'].'.'.$data_to_db['format'];
-        $data_to_db['content'] = htmlspecialchars($this->sContent, ENT_QUOTES, 'UTF-8');
+        $data_to_db['content'] = htmlspecialchars($this->sContent, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
         if(isset($_POST['level']))
             $input_data["level"] = $_POST['level'];
@@ -421,11 +415,7 @@ class StaticQrcode {
      * 
      */
     public function editQrcode($input_data) {
-        if($input_data['id_owner'] != "")
-            $data_to_db['id_owner'] = $input_data['id_owner'];
-        else
-            $data_to_db['id_owner'] = NULL;
-        $data_to_db['filename'] = htmlspecialchars($input_data['filename'], ENT_QUOTES, 'UTF-8');
+        $data_to_db = $this->editableFields($input_data);
         $data_to_db['created_at'] = date('Y-m-d H:i:s');
 
         $this->qrcode_instance->editQrcode($input_data, $data_to_db);
@@ -435,24 +425,23 @@ class StaticQrcode {
      * Delete qr code
      * 
      */
-    public function deleteQrcode($id, $async = false) {
-        if($_SESSION['type'] === "super") {
-            $this->qrcode_instance->deleteQrcode($id, $async);
-        } else if ($_SESSION['type'] === "admin") {
-            $qrcode = $this->getQrcode($id);
+    public function deleteQrcode($id, $async = false): bool {
+        return $this->qrcode_instance->deleteQrcode($id, $async);
+    }
 
-            if(!isset($qrcode["id_owner"]))
-                $this->failure("You cannot delete this qrcode");
-
-            require_once BASE_PATH . '/lib/Users/Users.php';
-            $users = new Users();
-            $user = $users->getUser($_SESSION['user_id']);
-
-            if($user["id"] === $qrcode["id_owner"])
-                $this->qrcode_instance->deleteQrcode($id, $async);
-            else
-                $this->failure("You cannot delete this qrcode because it's of another user");
+    private function editableFields(array $input): array {
+        if (!validQrFilename($input['filename'] ?? null)) {
+            $this->failure('Enter a valid filename.');
         }
+        try {
+            $owner = qrOwner($input['id_owner'] ?? null);
+        } catch (InvalidArgumentException $e) {
+            $this->failure($e->getMessage());
+        }
+        return [
+            'id_owner' => $owner,
+            'filename' => htmlspecialchars($input['filename'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        ];
     }
     
     /**

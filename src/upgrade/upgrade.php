@@ -1,5 +1,10 @@
 <?php
-require_once ('../config/environment.php');
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit('Not found.');
+}
+
+require_once __DIR__ . '/../config/environment.php';
 
 $conn = new mysqli(DATABASE_HOST,DATABASE_USER,DATABASE_PASSWORD,DATABASE_NAME, DATABASE_PORT);
 

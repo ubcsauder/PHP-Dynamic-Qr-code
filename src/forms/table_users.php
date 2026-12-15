@@ -47,6 +47,7 @@
 <div class="modal fade" id="delete-modal" role="dialog">
     <div class="modal-dialog">
         <form action="user.php" method="POST">
+            <?= csrfField() ?>
             <!-- Modal content -->
 
             <div class="modal-content">

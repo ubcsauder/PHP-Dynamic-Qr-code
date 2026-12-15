@@ -24,9 +24,12 @@
             <i class="fa fa-cog"></i> Settings
           </a>-->
           <div class="dropdown-divider"></div>
-          <a href="./logout.php" class="dropdown-item">
-            <i class="fas fa-sign-out-alt"></i> Logout
-          </a>
+          <form action="./logout.php" method="POST">
+            <?= csrfField() ?>
+            <button type="submit" class="dropdown-item">
+              <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+          </form>
         </div>
       </li>
       <li class="nav-item">

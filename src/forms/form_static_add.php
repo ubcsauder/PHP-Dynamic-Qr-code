@@ -79,7 +79,11 @@
                         <?php include BASE_PATH . '/forms/static/bookmark.php'; ?>  
                     </div>
                     <div class="tab-pane fade" id="wifi" role="tabpanel" aria-labelledby="custom-tabs-four-profile-tab">
-                        <?php include BASE_PATH . '/forms/static/wifi.php'; ?>  
+                        <?php if (QRCODE_GENERATOR === 'internal-chillerlan.qrcode') {
+                            include BASE_PATH . '/forms/static/wifi.php';
+                        } else { ?>
+                            <p>Wi-Fi QR codes require the internal generator.</p>
+                        <?php } ?>
                     </div>
                     <div class="tab-pane fade" id="paypal" role="tabpanel" aria-labelledby="custom-tabs-four-profile-tab">
                         <?php include BASE_PATH . '/forms/static/paypal.php'; ?>  
@@ -88,7 +92,11 @@
                         <?php include BASE_PATH . '/forms/static/bitcoin.php'; ?>  
                     </div>
                     <div class="tab-pane fade" id="twofa" role="tabpanel" aria-labelledby="custom-tabs-four-profile-tab">
-                        <?php include BASE_PATH . '/forms/static/2fa.php'; ?>  
+                        <?php if (QRCODE_GENERATOR === 'internal-chillerlan.qrcode') {
+                            include BASE_PATH . '/forms/static/2fa.php';
+                        } else { ?>
+                            <p>2FA QR codes require the internal generator.</p>
+                        <?php } ?>
                     </div>
                 </div>
               </div>

@@ -3,6 +3,7 @@
         <div id="err-msg"></div>
         <div class="bulk-action-wrapper">
             <form id="bulk-action" action="bulk_action.php" method="POST">
+                <?= csrfField() ?>
                 <div class="col-sm-12 mb-2" style="margin-left: 10px">
                     <div class="row">
                         <div class="col-5 col-md-2">
@@ -52,7 +53,7 @@
                         $users = new Users();
                         $user = $users->getUser($row['id_owner']);
                         if($user !== NULL)
-                            echo $user["username"];
+                            echo htmlspecialchars($user["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                         else
                             echo "";
                     }
@@ -62,12 +63,13 @@
                 <td><?php echo htmlspecialchars($row['identifier']); ?></td>
                 <td><?php echo htmlspecialchars($row['link']); ?></td>
                 <td>
-                    <?php echo '<img src="'.SAVED_QRCODE_FOLDER.htmlspecialchars($row['qrcode']).'" width="100" height="100">'; ?>
+                    <img src="qr_image.php?type=dynamic&amp;id=<?= $row['id'] ?>" width="100" height="100" alt="QR code">
                 </td>
                 <td><?php echo htmlspecialchars($row['scan']); ?></td>
                 <td><?php echo htmlspecialchars($row['state']); ?></td>
                 <td>
                     
+                    <?php if (canEditQr($row)): ?>
                     <!-- EDIT -->
                     <a href="dynamic_qrcode.php?edit=true&id=<?php echo $row['id']; ?>" class="btn btn-primary"><i class="fas fa-edit"></i></a>
                     
@@ -78,9 +80,10 @@
                             data-target="#delete-modal"
                             data-del_id="<?php echo $row["id"];?>"
                     ><i class="fas fa-trash"></i></a>
+                    <?php endif; ?>
                     
                     <!-- DOWNLOAD -->
-                    <a href="<?php echo SAVED_QRCODE_FOLDER.htmlspecialchars($row['qrcode']); ?>" class="btn btn-primary" download><i class="fa fa-download"></i></a>
+                    <a href="qr_image.php?type=dynamic&amp;id=<?= $row['id'] ?>&amp;download=1" class="btn btn-primary" download><i class="fa fa-download"></i></a>
                 </td>
             </tr>
             <?php endforeach; ?>
@@ -100,6 +103,7 @@
 <div class="modal fade" id="delete-modal" role="dialog">
     <div class="modal-dialog">
         <form action="dynamic_qrcode.php" method="POST">
+            <?= csrfField() ?>
             <!-- Modal content -->
 
             <div class="modal-content">

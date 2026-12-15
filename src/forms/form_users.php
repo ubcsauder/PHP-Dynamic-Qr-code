@@ -7,7 +7,7 @@
                     <span class="input-group-text"><i class="fa fa-user"></i></span>
                 </div>
                 
-                <input type="text" name="username" placeholder="Username" class="form-control" required="required" value="<?php echo ($edit) ? $user['username'] : ''; ?>" autocomplete="off">
+                <input type="text" name="username" placeholder="Username" class="form-control" required="required" value="<?= htmlspecialchars($edit ? $user['username'] : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" autocomplete="off">
             </div>
         </div>
     </div>

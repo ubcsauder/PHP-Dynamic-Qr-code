@@ -37,6 +37,10 @@ class Users
     }
 
     public function getUser($id) {
+        $id = positiveId($id);
+        if ($id === null) {
+            $this->failure('Invalid user ID.');
+        }
         $db = getDbInstance();
 
         $db->where('id', $id);
@@ -52,6 +56,7 @@ class Users
      * Add user
      */
     public function addUser($input_data) {
+        $this->validateUserInput($input_data);
         $db = getDbInstance();
 
         $data_to_db["username"] = $input_data["username"];
@@ -66,8 +71,10 @@ class Users
 
 	    $last_id = $db->insert('users', $data_to_db);
 
-	    if ($last_id)
-		    $this->success('User added successfully');
+        if ($last_id) {
+            $this->success('User added successfully');
+        }
+        $this->failure('Unable to add user.');
     }
     
     /**
@@ -75,10 +82,15 @@ class Users
      * 
      */
     public function editUser($input_data) {
+        $this->validateUserInput($input_data);
+        $id = positiveId($input_data['id'] ?? null);
+        if ($id === null) {
+            $this->failure('Invalid user ID.');
+        }
         $db = getDbInstance();
 
         $db->where('username', $input_data['username']);
-        $db->where('id', $input_data["id"], '!=');
+        $db->where('id', $id, '!=');
         $row = $db->getOne('users');
 
         if (!empty($row['username']))  {
@@ -93,13 +105,22 @@ class Users
         $data_to_db['password'] = password_hash($input_data['password'], PASSWORD_DEFAULT);
         $data_to_db["type"] = $input_data["type"];
 
-	    $db->where('id', $input_data["id"]);
+	    $db->where('id', $id);
 	    $stat = $db->update('users', $data_to_db);
         
         if ($stat)
             $this->success('User updated successfully!');
         else
-            $this->failure('Failed to update User: ' . $db->getLastError());
+            $this->failure('Unable to update user.');
+    }
+
+    private function validateUserInput(array $input): void {
+        if (!is_string($input['username'] ?? null) || trim($input['username']) === ''
+            || !is_string($input['password'] ?? null) || $input['password'] === ''
+            || str_contains($input['password'], "\0")
+            || !in_array($input['type'] ?? null, ['super', 'admin'], true)) {
+            $this->failure('Enter a username, password and valid account type.');
+        }
     }
     
     /**
@@ -112,6 +133,10 @@ class Users
             exit("401 Unauthorized");
         }
         
+        $id = positiveId($id);
+        if ($id === null) {
+            $this->failure('Invalid user ID.');
+        }
         $db = getDbInstance();
         $db->where('id', $id);
         $stat = $db->delete('users');

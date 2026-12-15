@@ -34,8 +34,8 @@ if (!$db->update('dynamic_qrcodes', $data)) {
 
 if ($qrcode['state'] == 'enable') {
     // Validation and escaping of the URL to avoid XSS attacks
-    $link = filter_var($qrcode['link'], FILTER_VALIDATE_URL);
-    if ($link) {
+    $link = htmlspecialchars_decode($qrcode['link'], ENT_QUOTES);
+    if (validQrLink($link)) {
         echo '<meta http-equiv="refresh" content="0; URL=' . htmlspecialchars($link, ENT_QUOTES, 'UTF-8') . '" />';
         echo 'Loading...'; // You can include a custom page to display during the redirect
     } else {

@@ -1,7 +1,9 @@
 <?php
 require_once 'config/config.php';
+require_once __DIR__ . '/QrcodeStorage.php';
 
 class Qrcode {
+    use QrcodeStorage;
     private string $table;
     private string $redirect_url;
 
@@ -28,18 +30,6 @@ class Qrcode {
     {
     }
 
-    public function getQrcode($id) {
-        $db = getDbInstance();
-
-        $db->where('id', $id);
-        $result = $db->getOne($this->table);
-
-        if($result !== NULL)
-            return $result;
-        else
-            $this->failure("Qrcode not found");
-    }
-    
     /**
      * Set option for qr code like:
      * Error Correction Level, size (default = 100), foreground, background
@@ -77,107 +67,28 @@ class Qrcode {
      * We save into db the url of qrcode image
      */
     public function addQrcode($input_data, $data_to_db, $data_to_qrcode) {
+        if (in_array($data_to_db['type'] ?? null, ['wifi', '2fa'], true)) {
+            $this->failure('Wi-Fi and 2FA QR codes require the internal generator.');
+        }
+        $this->validateCreation($input_data, $data_to_db, false);
         $options = $this->setOptions($input_data);
-
-        if(!file_exists(SAVED_QRCODE_DIRECTORY.$data_to_db['filename'].'.'.$data_to_db['format'])){
-            $url =
-                'https://api.qrserver.com/v1/create-qr-code/?data='.
-                $data_to_qrcode.
-                '&amp;&size='.$options['size'].'x'.$options['size'].
-                '&ecc='.$options['errorCorrectionLevel'].
-                '&margin=0&color='.$options['foreground'].
-                '&bgcolor='.$options['background'].
-                '&qzone=2'.
-                '&format='.$data_to_db['format'];
-
-            $content = file_get_contents($url);
-            
-            $filename = SAVED_QRCODE_DIRECTORY.$data_to_db['filename'].'.'.$data_to_db['format'];
-        
-            try{
-                file_put_contents($filename, $content);
-            }
-            catch(Exception $e){
-                $this->failure($e->getMessage());
-            }
-            
-            // If you want you can customi<e qr code with logo
-            //$this->addLogo($data_to_db['qrcode'], $options['optionlogo']);
-              
-            $db = getDbInstance();
-            $last_id = $db->insert($this->table, $data_to_db);
+        $query = http_build_query([
+            'data' => urldecode($data_to_qrcode),
+            'size' => $options['size'] . 'x' . $options['size'],
+            'ecc' => $options['errorCorrectionLevel'],
+            'margin' => 0,
+            'color' => $options['foreground'],
+            'bgcolor' => $options['background'],
+            'qzone' => 2,
+            'format' => $data_to_db['format'],
+        ]);
+        $context = stream_context_create(['http' => ['timeout' => 10, 'follow_location' => 0]]);
+        $content = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?' . $query, false, $context);
+        if ($content === false) {
+            error_log('External QR generator request failed.');
+            $this->failure('Unable to generate the QR code using the external service.');
         }
-        else
-            $this->failure('You cannot create a new qr code with an existing name on the server!');
-        
-        if ($last_id){
-            $this->success('Qr code added successfully!');
-        }
-        else {
-            $this->failure('Insert failed: ' . $db->getLastError());
-        }
-    }
-    
-    /**
-     * Edit qr code
-     * 
-     */
-    public function editQrcode($input_data, $data_to_db) {
-        $db = getDbInstance();
-        $old_qrcode = $this->getQrcode($input_data["id"]);
-
-        $data_to_db['qrcode'] = $data_to_db['filename'].'.'.$old_qrcode["format"];
-
-        if(!file_exists(SAVED_QRCODE_DIRECTORY.$data_to_db['filename'].'.'.$old_qrcode["format"]) || $data_to_db['filename'] == $input_data["old_filename"]){
-            $db->where('id', $input_data["id"]);
-            $stat = $db->update($this->table, $data_to_db);
-            
-            try{
-                rename(SAVED_QRCODE_DIRECTORY.$old_qrcode["qrcode"], SAVED_QRCODE_DIRECTORY.$data_to_db['filename'].'.'.$old_qrcode["format"]);
-            }
-            catch(Exception $e){
-                $this->failure($e->getMessage());
-            }
-        }
-        else
-            $this->failure('You cannot edit a qr code with an existing name on the server!');
-        
-        if ($stat){
-            $this->success('Qr code updated successfully!');
-        }
-        else {
-            $this->failure('Insert failed: ' . $db->getLastError());
-        }
-    }
-
-    
-    /**
-     * Delete qr code
-     * 
-     */
-    public function deleteQrcode($id, $async = false) {
-        $db = getDbInstance();
-
-        $qrcode = $this->getQrcode($id);
-
-        $db->where('id', $id);
-        $status = $db->delete($this->table);
-        
-        try{
-            unlink(SAVED_QRCODE_DIRECTORY.$qrcode["filename"].'.'.$qrcode["format"]);
-        }
-        catch(Exception $e){
-            $this->failure($e->getMessage());
-        }
-
-        if ($status)
-            if (!$async) {
-                $this->info('Qr code deleted successfully!');
-            }
-        else
-            if (!$async) {
-                $this->failure('Unable to delete qr code');
-            }
+        $this->saveImage($data_to_db, $content);
     }
     
     /**

@@ -96,6 +96,7 @@ RUN cp -R ./php-qrcode/src /var/www/html/
 WORKDIR /var/www/html
 RUN composer update
 COPY ./src ./
+RUN mv /var/www/html/saved_qrcode /var/www/saved_qrcode
 RUN chmod 755 *;
 EXPOSE 80
 CMD ["php", "-S", "0.0.0.0:80"]

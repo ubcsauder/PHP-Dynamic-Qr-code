@@ -446,54 +446,43 @@
 
   const bulk_form = $('form#bulk-action');
 
-  bulk_form.on('submit', function(e) {
+  bulk_form.on('submit', async function(e) {
     e.preventDefault();
-    const paramsElements = document.querySelectorAll('input[name^=action]');
-    console.log(paramsElements);
-    let params = [];
-
-    paramsElements.forEach((val) => {
-      if (val.checked) {
-        params.push(val.value);
-      }
-    });
-
+    const form = new FormData(this);
     const data = {
-      action: $('select[name=action]').val(),
-      params: params,
-      type: $('input[name=type]').val()
-    }
+      action: form.get('action'),
+      params: Array.from(document.querySelectorAll('input[name="action[]"]:checked'), input => input.value),
+      type: form.get('type'),
+    };
 
-    $.ajax({
-      url: './bulk_action.php',
-      method: "POST",
-      data: JSON.stringify(data),
-      dataType: "json",
-      contentType: 'application/json',
-      success: (res) => {
-        if (res.status == 200) {
-          if(data["action"] === "download") {
-            window.location.href = res.data;
-            $('#err-msg').css('display', 'none');
-          } else if(data["action"] === "delete") {
-            location.reload();
-          }
-        }
-
-        if (res.status == 400) {
-          $('#err-msg').empty();
-          $('#err-msg').append('<i class="fas fa-exclamation-circle"></i> ' + res.data);
-          $('#err-msg').css('display', 'block');
-        }
-      },
-      error: (err) => {
-        $('#err-msg').empty();
-        $('#err-msg').append('<i class="fas fa-exclamation-circle"></i> ' + err.responseText);
-        $('#err-msg').css('display', 'block');
-        console.log(err);
+    const button = this.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const response = await fetch(this.action, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': form.get('csrf_token')},
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const error = response.headers.get('Content-Type')?.includes('application/json')
+          ? await response.json() : {};
+        throw new Error(error.data || 'Bulk QR action failed.');
       }
-    });
-
-    return false;
+      $('#err-msg').hide();
+      if (data.action === 'delete') {
+        location.reload();
+      } else {
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'qrcodes.zip';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch (error) {
+      $('#err-msg').text(error.message).show();
+    } finally {
+      button.disabled = false;
+    }
   });
 })(jQuery)

@@ -26,7 +26,11 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["edit"])) {
 }
 
 if($_SERVER["REQUEST_METHOD"] === "POST" && !isset($_POST["edit"])) {
-    switch($_GET['type']){
+    if (array_filter($_POST, fn ($value) => !is_string($value))) {
+        http_response_code(400);
+        exit('Invalid QR form data.');
+    }
+    switch($_GET['type'] ?? null){
         case 'text':         $static_qrcode_instance->textQrcode($_POST['text']);
             break;
 
@@ -68,6 +72,9 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !isset($_POST["edit"])) {
 
         case '2fa':      $static_qrcode_instance->twofaQrcode($_POST['algorithms'], $_POST['secret'], rawurlencode($_POST['label']), rawurlencode($_POST['issuer']));
             break;
+        default:
+            http_response_code(400);
+            exit('Unsupported static QR code type.');
     }
 }
 ?>
@@ -115,6 +122,7 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !isset($_POST["edit"])) {
                 </div>
                 <?php if($edit) {?>
                     <form class="form" action="" method="post" id="static_form" enctype="multipart/form-data">
+                        <?= csrfField() ?>
                         <div class="card-body">
                             <?php include BASE_PATH . '/forms/form_static_edit.php';?>
                         </div>

@@ -1,5 +1,5 @@
 <?php
-session_start();
+session_start(['cookie_samesite' => 'Lax', 'cookie_httponly' => true, 'use_strict_mode' => true]);
 require_once 'config/config.php';
 $token = bin2hex(openssl_random_pseudo_bytes(16));
 
@@ -7,6 +7,7 @@ $token = bin2hex(openssl_random_pseudo_bytes(16));
 if (isset($_SESSION['user_logged_in']) && $_SESSION['user_logged_in'] === TRUE)
 {
 	header('Location: index.php');
+	exit;
 }
 
 // If user has previously selected "remember me option": 
@@ -33,6 +34,11 @@ if (isset($_COOKIE['series_id']) && isset($_COOKIE['remember_token']))
                 exit;
             }
 
+			if (!session_regenerate_id(true)) {
+				http_response_code(500);
+				exit('Unable to start an authenticated session.');
+			}
+			unset($_SESSION['csrf_token']);
 			$_SESSION['user_logged_in'] = TRUE;
             $_SESSION['user_id'] = $row['id'];
 			$_SESSION['type'] = $row['type'];
@@ -71,6 +77,7 @@ if (isset($_COOKIE['series_id']) && isset($_COOKIE['remember_token']))
       <p class="login-box-msg">Sign in to start your session</p>
 
       <form method="POST" action="authenticate.php">
+        <?= csrfField() ?>
         <div class="input-group mb-3">
           <input type="text" name="username" class="form-control" placeholder="Username" required="required">
           <div class="input-group-append">

@@ -83,6 +83,7 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && !isset($_POST["edit"])) {
                     <h3 class="card-title">Enter the requested data</h3>
                 </div>
                 <form class="form" action="" method="post" id="dynamic_form" enctype="multipart/form-data">
+                    <?= csrfField() ?>
                     <div class="card-body">
                         <?php
                             if($edit)
